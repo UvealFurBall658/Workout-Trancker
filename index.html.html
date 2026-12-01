@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Planet Fitness workout checklist</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#0d101b',
+              900: '#151929',
+              850: '#1b2034',
+              800: '#232942',
+            },
+            accent: {
+              purple: '#8b5cf6',
+              amber: '#f59e0b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background-color: #0d101b;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(139, 92, 246, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(139, 92, 246, 0); }
+    }
+    .timer-running {
+      animation: pulseGlow 2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-[#0d101b] text-slate-100 font-sans min-h-screen antialiased selection:bg-[#8b5cf6] selection:text-white pb-28">
+
+  <!-- Sticky Top Header, Gym Day Override Controls & Dynamic Day Tabs -->
+  <header class="sticky top-0 z-30 bg-[#0d101b]/95 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-xl mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
+      <!-- Brand / Title -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#8b5cf6] to-purple-800 flex items-center justify-center shadow-lg shadow-purple-950/60 border border-purple-400/25 flex-shrink-0">
+          <!-- Dumbbell SVG Icon -->
+          <svg class="w-5 h-5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M4 8.5v7M20 8.5v7M6.5 12h11" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base font-extrabold tracking-tight text-white leading-tight truncate">Planet Fitness workout checklist</h1>
+          <p id="header-schedule-subtitle" class="text-xs text-slate-400 truncate">Sun • Tue • Thu • Aesthetic Focus</p>
+        </div>
+      </div>
+
+      <!-- Reset Week Action -->
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
+          onclick="openResetModal('week')"
+          title="Reset all weekly checkmarks"
+          class="text-[11px] font-semibold text-slate-400 hover:text-amber-400 bg-[#151929] hover:bg-slate-800 border border-slate-800 px-2.5 py-1.5 rounded-full transition-colors"
+        >
+          Reset Week
+        </button>
+      </div>
+    </div>
+
+    <!-- Gym Days Selection & Override Controls -->
+    <div class="max-w-xl mx-auto px-4 pb-2.5">
+      <div class="bg-[#151929]/90 border border-slate-800/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mr-0.5">Gym Days:</span>
+          <button
+            type="button"
+            id="preset-sun-tue-thu"
+            onclick="applySchedulePreset('sun-tue-thu')"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors"
+          >
+            Sun / Tue / Thu
+          </button>
+          <button
+            type="button"
+            id="preset-mon-wed-fri"
+            onclick="applySchedulePreset('mon-wed-fri')"
+            class="text-[11px] font-bold px-2.5 py-1 rounded-lg border transition-colors"
+          >
+            Mon / Wed / Fri
+          </button>
+        </div>
+
+        <!-- Individual Day Pills (S M T W T F S) -->
+        <div class="flex items-center gap-1" id="custom-day-toggles" role="group" aria-label="Toggle gym days">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Dynamic Session Day Tabs -->
+    <div class="max-w-xl mx-auto px-4 pb-3">
+      <div id="day-tabs-container" class="grid grid-cols-3 gap-2 bg-[#151929] p-1.5 rounded-2xl border border-slate-800/90" role="tablist">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workout Content -->
+  <main class="max-w-xl mx-auto px-4 pt-4 space-y-4">
+
+    <!-- Active Session Progress Card -->
+    <section class="bg-[#151929] border border-slate-800/90 rounded-2xl p-4 shadow-sm">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 id="current-day-title" class="text-sm font-bold text-white">Sunday Session</h2>
+            <span id="next-up-badge" class="hidden text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#8b5cf6]/20 text-purple-300 border border-[#8b5cf6]/40">
+              Next Up
+            </span>
+          </div>
+          <p id="progress-subtitle" class="text-xs text-slate-400 mt-0.5">0 of 15 sets completed (0%)</p>
+        </div>
+
+        <button
+          type="button"
+          onclick="openResetModal('day')"
+          class="text-xs font-semibold text-slate-400 hover:text-rose-400 bg-[#0d101b] hover:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-800 transition-colors"
+        >
+          Reset Day
+        </button>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="w-full h-2.5 bg-[#0d101b] rounded-full overflow-hidden border border-slate-800/80">
+        <div
+          id="progress-bar"
+          class="h-full bg-gradient-to-r from-[#8b5cf6] via-purple-400 to-[#f59e0b] rounded-full transition-all duration-300"
+          style="width: 0%"
+        ></div>
+      </div>
+    </section>
+
+    <!-- Exercises List -->
+    <div id="exercises-container" class="space-y-4">
+      <!-- Dynamically rendered by JavaScript -->
+    </div>
+
+    <!-- Session Complete Banner -->
+    <div id="completion-banner" class="hidden bg-gradient-to-br from-purple-950/70 to-[#151929] border border-[#f59e0b]/40 rounded-2xl p-5 text-center space-y-2 shadow-lg">
+      <div class="inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#f59e0b]/20 text-[#f59e0b] mb-1">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <div id="completion-banner-title" class="text-base font-bold text-white">All 15 Sets Complete!</div>
+      <p class="text-xs text-slate-300 max-w-sm mx-auto leading-relaxed">
+        Strong work keeping your tempo controlled. Grab a whole-food protein meal and give your chest, back, biceps, and core time to recover.
+      </p>
+    </div>
+
+  </main>
+
+  <!-- Sticky Bottom Rest Timer Bar -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-[#151929]/95 backdrop-blur-md border-t border-slate-800/90 px-4 py-3 shadow-2xl">
+    <div class="max-w-xl mx-auto flex items-center justify-between gap-3">
+      <!-- Tap timer box to pause/resume -->
+      <button
+        type="button"
+        onclick="togglePauseResetTimer()"
+        title="Tap to pause/resume timer"
+        class="flex items-center gap-3 text-left group focus:outline-none"
+      >
+        <div
+          id="timer-display-box"
+          class="w-16 h-11 rounded-xl bg-[#0d101b] border border-slate-800 group-hover:border-[#8b5cf6]/60 flex items-center justify-center font-mono text-lg font-extrabold text-white transition-all"
+        >
+          <span id="timer-text">0:00</span>
+        </div>
+        <div>
+          <div id="timer-status" class="text-xs font-bold text-white leading-tight">Rest Timer</div>
+          <div id="timer-subtext" class="text-[11px] text-slate-400 leading-tight mt-0.5">60–90s between sets</div>
+        </div>
+      </button>
+
+      <!-- Timer Action Buttons -->
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          onclick="startTimer(60)"
+          class="px-3.5 py-2.5 rounded-xl bg-[#8b5cf6] hover:bg-purple-500 active:scale-95 text-white text-xs font-bold shadow-md shadow-purple-950/50 transition-all"
+        >
+          60s
+        </button>
+        <button
+          type="button"
+          onclick="startTimer(90)"
+          class="px-3.5 py-2.5 rounded-xl bg-[#1b2034] hover:bg-slate-700 active:scale-95 text-amber-300 border border-[#f59e0b]/35 text-xs font-bold transition-all"
+        >
+          90s
+        </button>
+        <button
+          type="button"
+          id="stop-timer-btn"
+          onclick="stopTimer()"
+          title="Clear timer"
+          class="hidden p-2.5 rounded-xl bg-[#0d101b] hover:bg-slate-800 text-slate-400 hover:text-white border border-slate-800 transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#151929] border border-slate-700/80 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="space-y-1.5">
+        <h3 id="modal-title" class="text-base font-bold text-white">Reset Checkmarks?</h3>
+        <p id="modal-desc" class="text-xs text-slate-400 leading-relaxed">
+          This will clear your checked sets for this session. Your saved working weights will remain intact.
+        </p>
+      </div>
+      <div class="flex items-center justify-end gap-2.5 pt-1">
+        <button
+          type="button"
+          onclick="closeResetModal()"
+          class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 bg-[#0d101b] hover:bg-slate-800 border border-slate-800 transition-colors"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onclick="confirmReset()"
+          class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 transition-colors"
+        >
+          Confirm Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * All 7 days of the week (Sunday..Saturday) so the user can choose
+     * any gym-day schedule or use quick presets.
+     */
+    const ALL_DAYS = [
+      { key: 'sunday', label: 'Sunday', short: 'Sun', initial: 'S' },
+      { key: 'monday', label: 'Monday', short: 'Mon', initial: 'M' },
+      { key: 'tuesday', label: 'Tuesday', short: 'Tue', initial: 'T' },
+      { key: 'wednesday', label: 'Wednesday', short: 'Wed', initial: 'W' },
+      { key: 'thursday', label: 'Thursday', short: 'Thu', initial: 'T' },
+      { key: 'friday', label: 'Friday', short: 'Fri', initial: 'F' },
+      { key: 'saturday', label: 'Saturday', short: 'Sat', initial: 'S' }
+    ];
+
+    const DEFAULT_GYM_DAYS = ['sunday', 'tuesday', 'thursday'];
+
+    /**
+     * 4 Exercises totaling 15 sets per session:
+     * 1. Bench Press: 4 sets (Sets 1-3 at 8-12 reps, Set 4 at 8-12 reps)
+     * 2. Pec Deck / Chest Fly: 4 sets (pyramid drop set: 2 heavy sets + 2 drop sets)
+     * 3. Underhand Close-Grip Lat Pulldown: 4 sets (Sets 1-3 at 8-12 reps, Set 4 at 8-12 reps)
+     * 4. Knee Raises: 3 sets (8-12 reps)
+     */
+    const WORKOUT_PLAN = [
+      {
+        id: 'bench',
+        number: '1',
+        name: 'Bench Press',
+        cue: 'Lower with steady control (~2s), keep shoulder blades tucked, and hold the bottom position on Set 4 without bouncing.',
+        hasWeightInput: true,
+        placeholderWeight: 'Enter working weight...',
+        sets: [
+          { id: 'bench-1', label: 'Set 1', target: '6–10 reps', type: 'straight' },
+          { id: 'bench-2', label: 'Set 2', target: '6–10 reps', type: 'straight' },
+          { id: 'bench-3', label: 'Set 3', target: '6–10 reps', type: 'straight' },
+          { id: 'bench-4', label: 'Set 4', target: '6–10 reps', type: 'straight' }
+        ]
+      },
+      {
+        id: 'pecdeck',
+        number: '2',
+        name: 'Pec Deck / Chest Fly',
+        headerBadge: 'DROP SET',
+        cue: 'Squeeze your chest through the center without shrugging, and use a controlled drop on Sets 3–4 once heavy reps slow down.',
+        hasWeightInput: true,
+        placeholderWeight: 'Enter heavy & drop weights...',
+        sets: [
+          { id: 'pecdeck-1', label: 'Set 1 (Heavy)', target: '12–16 reps', type: 'straight' },
+          { id: 'pecdeck-2', label: 'Set 2 (Heavy)', target: '12–16 reps', type: 'straight' },
+          { id: 'pecdeck-3', label: 'Set 3 (Lightweight)', target: '12–16 reps', type: 'drop' },
+          { id: 'pecdeck-4', label: 'Set 4 (Lightweight)', target: '12–16 reps', type: 'drop' }
+        ]
+      },
+      {
+        id: 'pulldown',
+        number: '3',
+        name: 'Underhand Close-Grip Lat Pulldown',
+        cue: 'Keep your torso steady with minimal swing, pull elbows down toward your ribs, and hold the bottom position on Set 4.',
+        hasWeightInput: true,
+        placeholderWeight: 'Enter working weight...',
+        sets: [
+          { id: 'pulldown-1', label: 'Set 1', target: '8–12 reps', type: 'straight' },
+          { id: 'pulldown-2', label: 'Set 2', target: '8–12 reps', type: 'straight' },
+          { id: 'pulldown-3', label: 'Set 3', target: '8–12 reps', type: 'straight' },
+          { id: 'pulldown-4', label: 'Set 4', target: '8–12 reps', type: 'straight' }
+        ]
+      },
+      {
+        id: 'kneeraise',
+        number: '4',
+        name: 'Knee Raises',
+        cue: 'Brace your forearms, avoid swinging momentum, and curl your pelvis upward at the top so your abs control every rep.',
+        hasWeightInput: true,
+        placeholderWeight: 'Optional weight or notes...',
+        sets: [
+          { id: 'kneeraise-1', label: 'Set 1', target: '8–12 reps', type: 'straight' },
+          { id: 'kneeraise-2', label: 'Set 2', target: '8–12 reps', type: 'straight' },
+          { id: 'kneeraise-3', label: 'Set 3', target: '8–12 reps', type: 'straight' },
+          { id: 'kneeraise-4', label: 'Set 4', target: '8–12 reps', type: 'straight' },
+          { id: 'kneeraise-5', label: 'Set 5', target: '8–12 reps', type: 'straight' },
+          { id: 'kneeraise-6', label: 'Set 6', target: '8–12 reps', type: 'straight' }
+        ]
+      }
+    ];
+
+    const TOTAL_SETS = WORKOUT_PLAN.reduce((sum, ex) => sum + ex.sets.length, 0);
+    const STORAGE_KEY = 'pf_workout_checklist_state_v3';
+
+    /**
+     * Picks the active gym day starting from today's weekday and walking forward
+     * through the user's selected gym days.
+     */
+    function getSmartDefaultDay(gymDays) {
+      const list = Array.isArray(gymDays) && gymDays.length > 0 ? gymDays : DEFAULT_GYM_DAYS;
+      const todayIndex = new Date().getDay();
+      for (let offset = 0; offset < 7; offset++) {
+        const candidateKey = ALL_DAYS[(todayIndex + offset) % 7].key;
+        if (list.includes(candidateKey)) {
+          return candidateKey;
+        }
+      }
+      return list[0];
+    }
+
+    function createEmptyCheckedMap() {
+      const map = {};
+      ALL_DAYS.forEach((d) => {
+        map[d.key] = {};
+      });
+      return map;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return {
+            gymDays: [...DEFAULT_GYM_DAYS],
+            activeDay: getSmartDefaultDay(DEFAULT_GYM_DAYS),
+            checked: createEmptyCheckedMap(),
+            weights: {}
+          };
+        }
+        const parsed = JSON.parse(raw);
+        const validGymDays = Array.isArray(parsed.gymDays)
+          ? parsed.gymDays.filter((k) => ALL_DAYS.some((d) => d.key === k))
+          : [];
+        const gymDays = validGymDays.length > 0 ? validGymDays : [...DEFAULT_GYM_DAYS];
+
+        const mergedChecked = createEmptyCheckedMap();
+        if (parsed.checked && typeof parsed.checked === 'object') {
+          ALL_DAYS.forEach((d) => {
+            if (parsed.checked[d.key] && typeof parsed.checked[d.key] === 'object') {
+              mergedChecked[d.key] = parsed.checked[d.key];
+            }
+          });
+        }
+
+        const activeDay = gymDays.includes(parsed.activeDay)
+          ? parsed.activeDay
+          : getSmartDefaultDay(gymDays);
+
+        return {
+          gymDays,
+          activeDay,
+          checked: mergedChecked,
+          weights: parsed.weights && typeof parsed.weights === 'object' ? parsed.weights : {}
+        };
+      } catch (err) {
+        return {
+          gymDays: [...DEFAULT_GYM_DAYS],
+          activeDay: getSmartDefaultDay(DEFAULT_GYM_DAYS),
+          checked: createEmptyCheckedMap(),
+          weights: {}
+        };
+      }
+    }
+
+    let state = loadState();
+    let pendingResetType = null;
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        // Ignore storage quota or restricted mode errors
+      }
+    }
+
+    function getDayMeta(dayKey) {
+      return ALL_DAYS.find((d) => d.key === dayKey) || ALL_DAYS[0];
+    }
+
+    function getCompletedCountForDay(dayKey) {
+      const dayChecks = state.checked[dayKey] || {};
+      let count = 0;
+      WORKOUT_PLAN.forEach((ex) => {
+        ex.sets.forEach((s) => {
+          if (dayChecks[s.id]) count++;
+        });
+      });
+      return count;
+    }
+
+    /**
+     * Finds the first selected gym day that has not reached 100% completion.
+     */
+    function getNextUpDayKey() {
+      for (const dayKey of state.gymDays) {
+        if (getCompletedCountForDay(dayKey) < TOTAL_SETS) {
+          return dayKey;
+        }
+      }
+      return null;
+    }
+
+    function selectDay(dayKey) {
+      if (!state.gymDays.includes(dayKey)) return;
+      state.activeDay = dayKey;
+      saveState();
+      renderAll();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function applySchedulePreset(preset) {
+      if (preset === 'sun-tue-thu') {
+        state.gymDays = ['sunday', 'tuesday', 'thursday'];
+      } else if (preset === 'mon-wed-fri') {
+        state.gymDays = ['monday', 'wednesday', 'friday'];
+      }
+      if (!state.gymDays.includes(state.activeDay)) {
+        state.activeDay = getSmartDefaultDay(state.gymDays);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleCustomGymDay(dayKey) {
+      const exists = state.gymDays.includes(dayKey);
+      if (exists) {
+        if (state.gymDays.length === 1) return;
+        state.gymDays = state.gymDays.filter((k) => k !== dayKey);
+      } else {
+        state.gymDays.push(dayKey);
+        state.gymDays.sort(
+          (a, b) => ALL_DAYS.findIndex((d) => d.key === a) - ALL_DAYS.findIndex((d) => d.key === b)
+        );
+      }
+      if (!state.gymDays.includes(state.activeDay)) {
+        state.activeDay = getSmartDefaultDay(state.gymDays);
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleSet(setId) {
+      const dayKey = state.activeDay;
+      if (!state.checked[dayKey]) state.checked[dayKey] = {};
+      state.checked[dayKey][setId] = !state.checked[dayKey][setId];
+      saveState();
+      renderAll();
+    }
+
+    function updateWeight(exerciseId, value) {
+      state.weights[exerciseId] = value;
+      saveState();
+    }
+
+    function openResetModal(type) {
+      pendingResetType = type;
+      const titleEl = document.getElementById('modal-title');
+      const descEl = document.getElementById('modal-desc');
+      const dayMeta = getDayMeta(state.activeDay);
+
+      if (type === 'week') {
+        titleEl.textContent = 'Reset Entire Week?';
+        descEl.textContent = 'This will clear all checked sets across every day of the week. Your saved working weights will stay intact.';
+      } else {
+        titleEl.textContent = `Reset ${dayMeta.label} Checkmarks?`;
+        descEl.textContent = `This will clear all checked sets for ${dayMeta.label}. Your saved working weights will stay intact.`;
+      }
+
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      pendingResetType = null;
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      if (pendingResetType === 'week') {
+        state.checked = createEmptyCheckedMap();
+      } else if (pendingResetType === 'day') {
+        state.checked[state.activeDay] = {};
+      }
+      saveState();
+      closeResetModal();
+      renderAll();
+    }
+
+    function renderHeaderAndSchedule() {
+      const activeMetas = state.gymDays.map(getDayMeta);
+      const subtitleEl = document.getElementById('header-schedule-subtitle');
+      subtitleEl.textContent = `${activeMetas.map((d) => d.short).join(' • ')} • Aesthetic Focus`;
+
+      const isSunTueThu =
+        state.gymDays.length === 3 &&
+        ['sunday', 'tuesday', 'thursday'].every((k) => state.gymDays.includes(k));
+      const isMonWedFri =
+        state.gymDays.length === 3 &&
+        ['monday', 'wednesday', 'friday'].every((k) => state.gymDays.includes(k));
+
+      const sunBtn = document.getElementById('preset-sun-tue-thu');
+      const monBtn = document.getElementById('preset-mon-wed-fri');
+
+      sunBtn.className = isSunTueThu
+        ? 'text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-[#8b5cf6] text-white border-purple-400/40 transition-colors'
+        : 'text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-[#0d101b] text-slate-300 hover:text-white border-slate-800 transition-colors';
+
+      monBtn.className = isMonWedFri
+        ? 'text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-[#8b5cf6] text-white border-purple-400/40 transition-colors'
+        : 'text-[11px] font-bold px-2.5 py-1 rounded-lg border bg-[#0d101b] text-slate-300 hover:text-white border-slate-800 transition-colors';
+
+      const customContainer = document.getElementById('custom-day-toggles');
+      customContainer.innerHTML = ALL_DAYS.map((day) => {
+        const selected = state.gymDays.includes(day.key);
+        const classes = selected
+          ? 'bg-amber-400/20 text-amber-300 border-amber-400/50'
+          : 'bg-[#0d101b] text-slate-500 hover:text-slate-300 border-slate-800/90';
+        return `
+          <button
+            type="button"
+            onclick="toggleCustomGymDay('${day.key}')"
+            title="Toggle ${day.label}"
+            aria-pressed="${selected}"
+            class="w-6 h-6 rounded-md border text-[10px] font-extrabold flex items-center justify-center transition-colors ${classes}"
+          >
+            ${day.initial}
+          </button>
+        `;
+      }).join('');
+
+      const tabsContainer = document.getElementById('day-tabs-container');
+      const colsCount = Math.min(Math.max(activeMetas.length, 1), 4);
+      tabsContainer.className = 'grid gap-2 bg-[#151929] p-1.5 rounded-2xl border border-slate-800/90';
+      tabsContainer.style.gridTemplateColumns = `repeat(${colsCount}, minmax(0, 1fr))`;
+
+      const nextUpDay = getNextUpDayKey();
+      tabsContainer.innerHTML = activeMetas.map((day) => {
+        const isActive = state.activeDay === day.key;
+        const done = getCompletedCountForDay(day.key);
+        const isNextUp = nextUpDay === day.key && !isActive;
+
+        let subLabel = `${done}/${TOTAL_SETS} sets`;
+        let subClass = isActive ? 'text-purple-100' : 'text-slate-400';
+        if (done === TOTAL_SETS) {
+          subLabel = `Done (${TOTAL_SETS}/${TOTAL_SETS})`;
+          subClass = isActive ? 'text-amber-200 font-semibold' : 'text-emerald-400 font-semibold';
+        } else if (isNextUp) {
+          subLabel = 'Next Up';
+          subClass = 'text-purple-300 font-semibold';
+        }
+
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${isActive}"
+            onclick="selectDay('${day.key}')"
+            class="flex flex-col items-center justify-center py-2.5 px-2 rounded-xl transition-all ${
+              isActive
+                ? 'bg-[#8b5cf6] text-white shadow-md shadow-purple-950/60'
+                : 'text-slate-300 hover:bg-[#1b2034]'
+            }"
+          >
+            <span class="text-xs sm:text-sm font-bold leading-tight">${day.label}</span>
+            <span class="text-[11px] leading-tight mt-0.5 ${subClass}">${subLabel}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderProgressCard() {
+      const dayMeta = getDayMeta(state.activeDay);
+      const completed = getCompletedCountForDay(state.activeDay);
+      const pct = Math.round((completed / TOTAL_SETS) * 100);
+      const nextUpDay = getNextUpDayKey();
+
+      document.getElementById('current-day-title').textContent = `${dayMeta.label} Session`;
+      document.getElementById('next-up-badge').classList.toggle('hidden', nextUpDay !== state.activeDay);
+      document.getElementById('progress-subtitle').textContent =
+        `${completed} of ${TOTAL_SETS} sets completed (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+
+      const banner = document.getElementById('completion-banner');
+      document.getElementById('completion-banner-title').textContent = `All ${TOTAL_SETS} Sets Complete!`;
+      banner.classList.toggle('hidden', completed < TOTAL_SETS);
+    }
+
+    function renderExercises() {
+      const container = document.getElementById('exercises-container');
+      const dayChecks = state.checked[state.activeDay] || {};
+
+      container.innerHTML = WORKOUT_PLAN.map((ex) => {
+        const exDoneCount = ex.sets.filter((s) => !!dayChecks[s.id]).length;
+        const exTotalCount = ex.sets.length;
+        const isExComplete = exDoneCount === exTotalCount;
+
+        const setsHtml = ex.sets.map((set) => {
+          const isChecked = !!dayChecks[set.id];
+
+          return `
+            <button
+              type="button"
+              onclick="toggleSet('${set.id}')"
+              aria-pressed="${isChecked}"
+              class="w-full flex items-center justify-between gap-3 p-3 rounded-xl border text-left transition-all ${
+                isChecked
+                  ? 'bg-[#8b5cf6]/12 border-[#8b5cf6]/45'
+                  : 'bg-[#0d101b]/90 hover:bg-[#1b2034] border-slate-800/90'
+              }"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg border flex items-center justify-center flex-shrink-0 transition-colors ${
+                  isChecked
+                    ? 'bg-[#8b5cf6] border-[#8b5cf6] text-white'
+                    : 'bg-[#151929] border-slate-600 text-transparent'
+                }">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+
+                <div class="flex items-center gap-2 flex-wrap min-w-0">
+                  <span class="text-sm font-semibold ${
+                    isChecked ? 'line-through text-slate-400' : 'text-white'
+                  }">
+                    ${set.label}
+                  </span>
+                </div>
+              </div>
+
+              <span class="text-xs font-semibold flex-shrink-0 px-2.5 py-1 rounded-lg ${
+                isChecked
+                  ? 'bg-[#8b5cf6]/20 text-purple-300'
+                  : 'bg-slate-800/90 text-slate-300'
+              }">
+                ${set.target}
+              </span>
+            </button>
+          `;
+        }).join('');
+
+        const savedWeight = state.weights[ex.id] || '';
+        const escapedWeight = savedWeight.replace(/"/g, '&quot;');
+
+        return `
+          <article class="bg-[#151929] border ${
+            isExComplete ? 'border-emerald-500/40' : 'border-slate-800/90'
+          } rounded-2xl p-4 space-y-3 transition-colors shadow-sm">
+            <!-- Exercise Header -->
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 flex-wrap min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-[#8b5cf6]/20 border border-[#8b5cf6]/35 text-purple-300 text-xs font-bold flex items-center justify-center flex-shrink-0">
+                  ${ex.number}
+                </span>
+                <h3 class="text-base font-bold text-white leading-snug">${ex.name}</h3>
+                ${ex.headerBadge ? `
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-400/40 flex-shrink-0">
+                    ${ex.headerBadge}
+                  </span>
+                ` : ''}
+              </div>
+
+              <span class="text-[11px] font-bold px-2.5 py-1 rounded-full flex-shrink-0 ${
+                isExComplete
+                  ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                  : 'bg-[#0d101b] text-slate-300 border border-slate-800'
+              }">
+                ${exDoneCount}/${exTotalCount}
+              </span>
+            </div>
+
+            <!-- Form Cue Box with Amber Circular Outline + Lowercase Italic 'i' -->
+            <div class="bg-[#0d101b]/80 border border-slate-800/80 rounded-xl px-3 py-2 flex items-start gap-2.5">
+              <span class="w-4 h-4 rounded-full border border-[#f59e0b] text-[#f59e0b] font-serif italic text-[11px] font-bold leading-none flex items-center justify-center mt-0.5 flex-shrink-0">i</span>
+              <p class="text-xs text-slate-300 leading-relaxed">
+                <span class="font-semibold text-white">Form cue:</span> ${ex.cue}
+              </p>
+            </div>
+
+            <!-- Set Rows -->
+            <div class="space-y-2">
+              ${setsHtml}
+            </div>
+
+            <!-- Working Weight Input -->
+            ${ex.hasWeightInput ? `
+              <div class="pt-1 flex items-center gap-2.5">
+                <label for="weight-${ex.id}" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 flex-shrink-0">
+                  Weight:
+                </label>
+                <input
+                  id="weight-${ex.id}"
+                  type="text"
+                  value="${escapedWeight}"
+                  placeholder="${ex.placeholderWeight}"
+                  oninput="updateWeight('${ex.id}', this.value)"
+                  class="w-full bg-[#0d101b] text-slate-100 placeholder-slate-500 text-xs font-medium px-3 py-2 rounded-xl border border-slate-800 focus:outline-none focus:border-[#8b5cf6] transition-colors"
+                />
+              </div>
+            ` : ''}
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeaderAndSchedule();
+      renderProgressCard();
+      renderExercises();
+    }
+
+    /**
+     * Rest Timer Logic (60s / 90s) with gentle Web Audio API chime
+     */
+    let timerRemaining = 0;
+    let timerInterval = null;
+    let timerRunning = false;
+
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.14 + 0.45);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.48);
+        });
+      } catch (e) {
+        // Ignore audio errors if blocked
+      }
+    }
+
+    function formatTime(seconds) {
+      const mins = Math.floor(seconds / 60);
+      const secs = seconds % 60;
+      return `${mins}:${secs.toString().padStart(2, '0')}`;
+    }
+
+    function updateTimerUI() {
+      const textEl = document.getElementById('timer-text');
+      const statusEl = document.getElementById('timer-status');
+      const subtextEl = document.getElementById('timer-subtext');
+      const boxEl = document.getElementById('timer-display-box');
+      const stopBtn = document.getElementById('stop-timer-btn');
+
+      textEl.textContent = formatTime(timerRemaining);
+
+      if (timerRunning) {
+        statusEl.textContent = 'Resting...';
+        subtextEl.textContent = 'Tap clock to pause';
+        boxEl.classList.add('timer-running', 'border-[#8b5cf6]');
+        stopBtn.classList.remove('hidden');
+      } else if (timerRemaining > 0) {
+        statusEl.textContent = 'Paused';
+        subtextEl.textContent = 'Tap clock to resume';
+        boxEl.classList.remove('timer-running');
+        boxEl.classList.add('border-amber-400/60');
+        stopBtn.classList.remove('hidden');
+      } else {
+        statusEl.textContent = 'Rest Timer';
+        subtextEl.textContent = '60–90s between sets';
+        boxEl.classList.remove('timer-running', 'border-[#8b5cf6]', 'border-amber-400/60');
+        stopBtn.classList.add('hidden');
+      }
+    }
+
+    function startTimer(seconds) {
+      clearInterval(timerInterval);
+      timerRemaining = seconds;
+      timerRunning = true;
+      updateTimerUI();
+
+      timerInterval = setInterval(() => {
+        if (!timerRunning) return;
+        timerRemaining--;
+        if (timerRemaining <= 0) {
+          timerRemaining = 0;
+          timerRunning = false;
+          clearInterval(timerInterval);
+          updateTimerUI();
+          playGentleChime();
+          document.getElementById('timer-status').textContent = 'Rest Complete!';
+          document.getElementById('timer-subtext').textContent = 'Ready for next set';
+        } else {
+          updateTimerUI();
+        }
+      }, 1000);
+    }
+
+    function togglePauseResetTimer() {
+      if (timerRemaining <= 0) return;
+      if (timerRunning) {
+        timerRunning = false;
+        updateTimerUI();
+      } else {
+        timerRunning = true;
+        updateTimerUI();
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          if (!timerRunning) return;
+          timerRemaining--;
+          if (timerRemaining <= 0) {
+            timerRemaining = 0;
+            timerRunning = false;
+            clearInterval(timerInterval);
+            updateTimerUI();
+            playGentleChime();
+            document.getElementById('timer-status').textContent = 'Rest Complete!';
+            document.getElementById('timer-subtext').textContent = 'Ready for next set';
+          } else {
+            updateTimerUI();
+          }
+        }, 1000);
+      }
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+      timerRemaining = 0;
+      timerRunning = false;
+      updateTimerUI();
+    }
+
+    // Initial render
+    renderAll();
+    updateTimerUI();
+  </script>
+</body>
+</html>
